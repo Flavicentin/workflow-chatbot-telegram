@@ -1,0 +1,245 @@
+{
+  "name": "workflow-telegram-chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bd720e26-56e0-4c15-99b6-df9a2118d624",
+              "leftValue": "={{ $json.cod }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c21e06e2-7940-4aa6-996d-c8572faad8b6",
+              "leftValue": "={{ $json.main.temp }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        144
+      ],
+      "id": "beed6ee9-723e-49db-9001-eec4ccbb1e06",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        144
+      ],
+      "id": "9b333fa0-7564-4427-a10a-0c3327136ff2",
+      "name": "Telegram Trigger1",
+      "webhookId": "7245afd8-e45d-4052-a8c1-6392e72abfbd",
+      "credentials": {
+        "telegramApi": {
+          "id": "5mkxAdvSMbpfqRVW",
+          "name": "clima-tempo-bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "911173ea-f6bd-49ec-99f5-2c4ccd2341a0",
+              "name": "queue",
+              "value": "={{ $json.message.text\n  .normalize('NFD')\n  .replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/,\\s*/g, ',')\n  .toLowerCase()\n  .concat(',br') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        144
+      ],
+      "id": "290639a9-d62f-43c8-afd5-9e0f21ffa4de",
+      "name": "queue1"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "appid",
+              "value": "OPENWEATHER_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -304,
+        144
+      ],
+      "id": "54b08168-7f48-49e6-bf5e-4ac5f98293e0",
+      "name": "HTTP Request1",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger1').item.json.message.from.id }}",
+        "text": "=A temperatua em {{ $json.name }} é de {{ $json.main.temp.round() }}º",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        0
+      ],
+      "id": "6a94a3e2-cb28-4b69-8ea5-14c5fa753566",
+      "name": "Send a text message1",
+      "webhookId": "8a02a10f-b247-4854-9baf-7467a3f2973e",
+      "credentials": {
+        "telegramApi": {
+          "id": "5mkxAdvSMbpfqRVW",
+          "name": "clima-tempo-bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger1').item.json.message.chat.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF(ex.: São Paulo,SP).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        240
+      ],
+      "id": "424e52ff-5ca2-4e2d-a481-a58f1e0a53fa",
+      "name": "Send a text message",
+      "webhookId": "513e1060-3743-4859-bee3-21ad323333d5",
+      "credentials": {
+        "telegramApi": {
+          "id": "5mkxAdvSMbpfqRVW",
+          "name": "clima-tempo-bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger1": {
+      "main": [
+        [
+          {
+            "node": "queue1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "queue1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dc708d40-0cc5-40fc-b2f7-3c683f46e84a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6de1bece7e5edf5b9a77843a9f486b69e1ef423a74fbccf45b49f285e26ae484"
+  },
+  "id": "6ab3fHuGuH3sBXIU",
+  "tags": []
+}
